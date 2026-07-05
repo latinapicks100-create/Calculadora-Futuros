@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Calculadora de Futuros de Oro — MGC / GC</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap');
+
+  :root{
+    --gold: #B8860B;
+    --gold-deep: #8a670a;
+    --gold-light: #d9a63b;
+    --cream: #FDFAF4;
+    --ink: #2a2420;
+    --ink-soft: #6b5f52;
+    --line: #e7ddc9;
+    --green: #1f7a4d;
+    --red: #a63d2f;
+    --panel: #ffffff;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--cream);
+    color:var(--ink);
+    font-family:'Inter', sans-serif;
+    padding:32px 16px 64px;
+  }
+  .wrap{max-width:920px; margin:0 auto;}
+
+  header{
+    display:flex; align-items:baseline; justify-content:space-between;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom:14px; margin-bottom:28px; flex-wrap:wrap; gap:8px;
+  }
+  h1{
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size:1.7rem;
+    margin:0;
+    letter-spacing:-0.01em;
+  }
+  h1 span{color:var(--gold);}
+  .subtitle{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:0.72rem;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+  }
+
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:4px;
+    padding:24px;
+    margin-bottom:24px;
+  }
+
+  .grid{
+    display:grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap:16px;
+    margin-bottom:18px;
+  }
+  label{
+    display:block;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:0.68rem;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    color:var(--ink-soft);
+    margin-bottom:6px;
+  }
+  select, input{
+    width:100%;
+    padding:10px 10px;
+    border:1px solid var(--line);
+    border-radius:3px;
+    background:#fffdf9;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:0.95rem;
+    color:var(--ink);
+  }
+  select:focus, input:focus{
+    outline:2px solid var(--gold);
+    outline-offset:1px;
+  }
+
+  .btn-row{display:flex; gap:12px; flex-wrap:wrap;}
+  button{
+    font-family:'Inter', sans-serif;
+    font-weight:600;
+    font-size:0.85rem;
+    padding:11px 20px;
+    border-radius:3px;
+    border:none;
+    cursor:pointer;
+    transition:transform 0.08s ease, background 0.15s ease;
+  }
+  button:active{transform: translateY(1px);}
+  .btn-primary{background:var(--gold); color:#fff;}
+  .btn-primary:hover{background:var(--gold-deep);}
+  .btn-ghost{background:transparent; color:var(--ink); border:1px solid var(--line);}
+  .btn-ghost:hover{border-color:var(--ink);}
+
+  .error{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:0.8rem;
+    color:var(--red);
+    margin-top:10px;
+    display:none;
+  }
+
+  table{
+    width:100%;
+    border-collapse:collapse;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:0.82rem;
+  }
+  thead th{
+    text-align:left;
+    font-size:0.65rem;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    color:var(--ink-soft);
+    border-bottom:2px solid var(--ink);
+    padding:10px 8px;
+    font-weight:600;
+  }
+  tbody td{
+    padding:11px 8px;
+    border-bottom:1px solid var(--line);
+    white-space:nowrap;
+  }
+  tbody tr:hover{background:#fbf6ea;}
+  .tag{
+    display:inline-block;
+    padding:2px 8px;
+    border-radius:2px;
+    font-size:0.68rem;
+    font-weight:600;
+  }
+  .tag-compra{background:#e4f2e8; color:var(--green);}
+  .tag-venta{background:#f5e4e0; color:var(--red);}
+  .riesgo{color:var(--red); font-weight:600;}
+  .beneficio{color:var(--green); font-weight:600;}
+  .ratio{color:var(--gold-deep); font-weight:600;}
+  .del-btn{
+    background:none; border:none; color:var(--ink-soft); cursor:pointer;
+    font-size:1rem; padding:2px 6px;
+  }
+  .del-btn:hover{color:var(--red);}
+
+  .empty{
+    text-align:center;
+    padding:32px 8px;
+    color:var(--ink-soft);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:0.8rem;
+  }
+
+  footer{
+    margin-top:20px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:0.68rem;
+    color:var(--ink-soft);
+    text-align:center;
+  }
+
+  @media (max-width:640px){
+    table, thead, tbody, tr, td{display:block;}
+    thead{display:none;}
+    tbody tr{
+      border:1px solid var(--line);
+      border-radius:4px;
+      margin-bottom:12px;
+      padding:8px 4px;
+      position:relative;
+    }
+    tbody td{
+      border-bottom:none;
+      display:flex;
+      justify-content:space-between;
+      padding:6px 10px;
+    }
+    tbody td::before{
+      content: attr(data-label);
+      font-weight:600;
+      color:var(--ink-soft);
+      text-transform:uppercase;
+      font-size:0.62rem;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <h1>Calculadora de <span>Futuros de Oro</span></h1>
+      <div class="subtitle">MGC (Micro) · GC (Estándar) — Riesgo / Beneficio</div>
+    </div>
+  </header>
+
+  <div class="panel">
+    <div class="grid">
+      <div>
+        <label for="tipoContrato">Contrato</label>
+        <select id="tipoContrato">
+          <option value="MGC">MGC — Micro ($1.00/tick)</option>
+          <option value="GC">GC — Estándar ($10.00/tick)</option>
+        </select>
+      </div>
+      <div>
+        <label for="direccion">Dirección</label>
+        <select id="direccion">
+          <option value="Compra">Compra (Long)</option>
+          <option value="Venta">Venta (Short)</option>
+        </select>
+      </div>
+      <div>
+        <label for="contratos">Nº Contratos</label>
+        <input type="number" id="contratos" value="1" min="1" step="1">
+      </div>
+      <div>
+        <label for="entrada">Precio Entrada</label>
+        <input type="number" id="entrada" value="2350.0" step="0.1">
+      </div>
+      <div>
+        <label for="stopLoss">Stop Loss</label>
+        <input type="number" id="stopLoss" value="2346.0" step="0.1">
+      </div>
+      <div>
+        <label for="takeProfit">Take Profit</label>
+        <input type="number" id="takeProfit" value="2358.0" step="0.1">
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn-primary" onclick="agregarCalculo()">Calcular y añadir a la tabla</button>
+      <button class="btn-ghost" onclick="limpiarTabla()">Limpiar tabla</button>
+    </div>
+    <div class="error" id="errorMsg"></div>
+  </div>
+
+  <div class="panel">
+    <table>
+      <thead>
+        <tr>
+          <th>Contrato</th>
+          <th>Dirección</th>
+          <th>Ctdd</th>
+          <th>Entrada</th>
+          <th>SL</th>
+          <th>TP</th>
+          <th>Riesgo (USD)</th>
+          <th>Beneficio (USD)</th>
+          <th>Ratio R:B</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="tablaBody">
+      </tbody>
+    </table>
+    <div class="empty" id="emptyMsg">Todavía no has añadido ningún cálculo. Rellena los datos arriba y pulsa "Calcular".</div>
+  </div>
+
+  <header style="margin-top:8px;">
+    <div>
+      <h1>¿Cuántos <span>contratos</span> puedo abrir?</h1>
+      <div class="subtitle">Calculadora inversa — riesgo máximo → nº de contratos</div>
+    </div>
+  </header>
+
+  <div class="panel">
+    <div class="grid">
+      <div>
+        <label for="tipoContrato2">Contrato</label>
+        <select id="tipoContrato2">
+          <option value="MGC">MGC — Micro ($1.00/tick)</option>
+          <option value="GC">GC — Estándar ($10.00/tick)</option>
+        </select>
+      </div>
+      <div>
+        <label for="riesgoMax">Riesgo máximo (€)</label>
+        <input type="number" id="riesgoMax" value="100" step="1">
+      </div>
+      <div>
+        <label for="tipoCambio">Cambio EUR/USD</label>
+        <input type="number" id="tipoCambio" value="1.08" step="0.01">
+      </div>
+      <div>
+        <label for="entrada2">Precio Entrada</label>
+        <input type="number" id="entrada2" value="2350.0" step="0.1">
+      </div>
+      <div>
+        <label for="stopLoss2">Stop Loss</label>
+        <input type="number" id="stopLoss2" value="2346.0" step="0.1">
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn-primary" onclick="calcularMaxContratos()">Calcular contratos posibles</button>
+    </div>
+    <div class="error" id="errorMsg2"></div>
+
+    <div id="resultadoMax" style="display:none; margin-top:20px;">
+      <table>
+        <thead>
+          <tr>
+            <th>Nº Contratos</th>
+            <th>Riesgo (USD)</th>
+            <th>Riesgo (€ aprox.)</th>
+            <th>¿Dentro de tu límite?</th>
+          </tr>
+        </thead>
+        <tbody id="tablaMaxBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <header style="margin-top:8px;">
+    <div>
+      <h1>Tabla de <span>Tamaño de Posición</span></h1>
+      <div class="subtitle">Stop de 1 a 50 puntos — solo contratos enteros (Topstep)</div>
+    </div>
+  </header>
+
+  <div class="panel">
+    <div class="grid">
+      <div>
+        <label for="simbolo3">Símbolo</label>
+        <select id="simbolo3" onchange="actualizarPuntoUSD()">
+          <option value="50">ES — $50/punto</option>
+          <option value="5">MES — $5/punto</option>
+          <option value="20">NQ — $20/punto</option>
+          <option value="2">MNQ — $2/punto</option>
+          <option value="10" selected>MGC — $10/punto</option>
+          <option value="100">GC — $100/punto</option>
+          <option value="custom">Otro (personalizado)</option>
+        </select>
+      </div>
+      <div id="customWrap3" style="display:none;">
+        <label for="puntoUSDCustom">$ por punto (custom)</label>
+        <input type="number" id="puntoUSDCustom" value="10" step="0.5">
+      </div>
+      <div>
+        <label for="tamanoCuenta3">Tamaño de cuenta ($)</label>
+        <input type="number" id="tamanoCuenta3" value="1500" step="50">
+      </div>
+      <div>
+        <label for="riesgoPct3">Riesgo por operación (%)</label>
+        <input type="number" id="riesgoPct3" value="7" step="0.5">
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn-primary" onclick="generarTablaPosicion()">Generar tabla (1–50 pts)</button>
+    </div>
+    <div class="error" id="errorMsg3"></div>
+    <div id="riesgoDolarLine" style="display:none; font-family:'IBM Plex Mono', monospace; font-size:0.85rem; margin-top:14px; color:var(--ink-soft);"></div>
+  </div>
+
+  <div class="panel">
+    <table>
+      <thead>
+        <tr>
+          <th>Stop (pts)</th>
+          <th>Contratos (enteros)</th>
+          <th>Riesgo real (USD)</th>
+        </tr>
+      </thead>
+      <tbody id="tablaPosicionBody"></tbody>
+    </table>
+    <div class="empty" id="emptyMsg3">Genera la tabla arriba para ver, punto a punto, cuántos contratos enteros puedes abrir hasta 50 puntos de stop.</div>
+  </div>
+
+  <footer>Los ticks de MGC/GC se calculan en incrementos de 0.10 · Fórmula: (puntos ÷ 0.10) × valor del tick × nº de contratos<br>El contrato cotiza en USD — el tipo de cambio EUR/USD solo se usa para traducir tu límite de riesgo a euros aproximados.<br>La tabla de tamaño de posición redondea siempre hacia abajo al contrato entero: Topstep no permite fracciones de contrato.</footer>
+</div>
+
+<script>
+function calcularFuturosOro(tipoContrato, direccion, contratos, entrada, stopLoss, takeProfit) {
+    const tickSize = 0.10;
+    const tickValue = (tipoContrato === 'MGC') ? 1.00 : 10.00;
+
+    const puntosSL = Math.abs(entrada - stopLoss);
+    const puntosTP = Math.abs(entrada - takeProfit);
+
+    const ticksSL = puntosSL / tickSize;
+    const ticksTP = puntosTP / tickSize;
+
+    const riesgoUSD = ticksSL * tickValue * contratos;
+    const beneficioUSD = ticksTP * tickValue * contratos;
+
+    const ratio = (beneficioUSD / riesgoUSD).toFixed(2);
+
+    return {
+        riesgoTotal: riesgoUSD.toFixed(2),
+        beneficioTotal: beneficioUSD.toFixed(2),
+        ratioRiesgoBeneficio: `1:${ratio}`
+    };
+}
+
+function mostrarError(msg){
+  const el = document.getElementById('errorMsg');
+  el.textContent = msg;
+  el.style.display = msg ? 'block' : 'none';
+}
+
+function agregarCalculo(){
+  const tipoContrato = document.getElementById('tipoContrato').value;
+  const direccion = document.getElementById('direccion').value;
+  const contratos = parseFloat(document.getElementById('contratos').value);
+  const entrada = parseFloat(document.getElementById('entrada').value);
+  const stopLoss = parseFloat(document.getElementById('stopLoss').value);
+  const takeProfit = parseFloat(document.getElementById('takeProfit').value);
+
+  if ([contratos, entrada, stopLoss, takeProfit].some(v => isNaN(v)) || contratos <= 0){
+    mostrarError('Revisa los datos: todos los campos deben ser numéricos y los contratos mayores que 0.');
+    return;
+  }
+  if (entrada === stopLoss){
+    mostrarError('El precio de entrada y el stop loss no pueden ser iguales.');
+    return;
+  }
+  mostrarError('');
+
+  const r = calcularFuturosOro(tipoContrato, direccion, contratos, entrada, stopLoss, takeProfit);
+
+  const tbody = document.getElementById('tablaBody');
+  const row = document.createElement('tr');
+  const dirClass = direccion === 'Compra' ? 'tag-compra' : 'tag-venta';
+
+  row.innerHTML = `
+    <td data-label="Contrato">${tipoContrato}</td>
+    <td data-label="Dirección"><span class="tag ${dirClass}">${direccion}</span></td>
+    <td data-label="Ctdd">${contratos}</td>
+    <td data-label="Entrada">${entrada.toFixed(1)}</td>
+    <td data-label="SL">${stopLoss.toFixed(1)}</td>
+    <td data-label="TP">${takeProfit.toFixed(1)}</td>
+    <td data-label="Riesgo" class="riesgo">-$${r.riesgoTotal}</td>
+    <td data-label="Beneficio" class="beneficio">+$${r.beneficioTotal}</td>
+    <td data-label="Ratio" class="ratio">${r.ratioRiesgoBeneficio}</td>
+    <td><button class="del-btn" onclick="this.closest('tr').remove(); actualizarEmpty();" title="Eliminar fila">✕</button></td>
+  `;
+  tbody.appendChild(row);
+  actualizarEmpty();
+}
+
+function limpiarTabla(){
+  document.getElementById('tablaBody').innerHTML = '';
+  actualizarEmpty();
+}
+
+function actualizarEmpty(){
+  const tbody = document.getElementById('tablaBody');
+  document.getElementById('emptyMsg').style.display = tbody.children.length ? 'none' : 'block';
+}
+
+actualizarEmpty();
+
+function mostrarError2(msg){
+  const el = document.getElementById('errorMsg2');
+  el.textContent = msg;
+  el.style.display = msg ? 'block' : 'none';
+}
+
+function calcularMaxContratos(){
+  const tipoContrato = document.getElementById('tipoContrato2').value;
+  const riesgoMaxEUR = parseFloat(document.getElementById('riesgoMax').value);
+  const tipoCambio = parseFloat(document.getElementById('tipoCambio').value);
+  const entrada = parseFloat(document.getElementById('entrada2').value);
+  const stopLoss = parseFloat(document.getElementById('stopLoss2').value);
+
+  if ([riesgoMaxEUR, tipoCambio, entrada, stopLoss].some(v => isNaN(v)) || riesgoMaxEUR <= 0 || tipoCambio <= 0){
+    mostrarError2('Revisa los datos: todos los campos deben ser numéricos y mayores que 0.');
+    document.getElementById('resultadoMax').style.display = 'none';
+    return;
+  }
+  if (entrada === stopLoss){
+    mostrarError2('El precio de entrada y el stop loss no pueden ser iguales.');
+    document.getElementById('resultadoMax').style.display = 'none';
+    return;
+  }
+  mostrarError2('');
+
+  const tickSize = 0.10;
+  const tickValue = (tipoContrato === 'MGC') ? 1.00 : 10.00;
+  const puntosSL = Math.abs(entrada - stopLoss);
+  const ticksSL = puntosSL / tickSize;
+  const riesgoPorContratoUSD = ticksSL * tickValue;
+
+  const riesgoMaxUSD = riesgoMaxEUR * tipoCambio;
+  const maxContratos = Math.floor(riesgoMaxUSD / riesgoPorContratoUSD);
+
+  const tbody = document.getElementById('tablaMaxBody');
+  tbody.innerHTML = '';
+  const filasAMostrar = Math.max(maxContratos + 2, 3);
+
+  for (let n = 1; n <= filasAMostrar; n++){
+    const riesgoUSD = riesgoPorContratoUSD * n;
+    const riesgoEUR = riesgoUSD / tipoCambio;
+    const dentro = riesgoUSD <= riesgoMaxUSD;
+    const row = document.createElement('tr');
+    if (n === maxContratos && maxContratos > 0){
+      row.style.background = '#fbf1d9';
+    }
+    row.innerHTML = `
+      <td data-label="Contratos">${n}${n === maxContratos && maxContratos > 0 ? ' ← máximo recomendado' : ''}</td>
+      <td data-label="Riesgo USD" class="riesgo">$${riesgoUSD.toFixed(2)}</td>
+      <td data-label="Riesgo EUR" class="riesgo">€${riesgoEUR.toFixed(2)}</td>
+      <td data-label="Dentro del límite">${dentro ? '<span class="tag tag-compra">Sí</span>' : '<span class="tag tag-venta">No</span>'}</td>
+    `;
+    tbody.appendChild(row);
+  }
+
+  document.getElementById('resultadoMax').style.display = 'block';
+
+  if (maxContratos === 0){
+    mostrarError2('Con este stop y este riesgo máximo, no te alcanza ni para 1 contrato. Reduce la distancia del stop o aumenta el riesgo permitido.');
+  }
+}
+
+function actualizarPuntoUSD(){
+  const sel = document.getElementById('simbolo3').value;
+  document.getElementById('customWrap3').style.display = (sel === 'custom') ? 'block' : 'none';
+}
+
+function mostrarError3(msg){
+  const el = document.getElementById('errorMsg3');
+  el.textContent = msg;
+  el.style.display = msg ? 'block' : 'none';
+}
+
+function generarTablaPosicion(){
+  const selVal = document.getElementById('simbolo3').value;
+  const puntoUSD = (selVal === 'custom')
+    ? parseFloat(document.getElementById('puntoUSDCustom').value)
+    : parseFloat(selVal);
+
+  const tamanoCuenta = parseFloat(document.getElementById('tamanoCuenta3').value);
+  const riesgoPct = parseFloat(document.getElementById('riesgoPct3').value);
+
+  if ([puntoUSD, tamanoCuenta, riesgoPct].some(v => isNaN(v)) || puntoUSD <= 0 || tamanoCuenta <= 0 || riesgoPct <= 0){
+    mostrarError3('Revisa los datos: todos los campos deben ser numéricos y mayores que 0.');
+    document.getElementById('emptyMsg3').style.display = 'block';
+    document.getElementById('tablaPosicionBody').innerHTML = '';
+    document.getElementById('riesgoDolarLine').style.display = 'none';
+    return;
+  }
+  mostrarError3('');
+
+  const riesgoUSD = tamanoCuenta * (riesgoPct / 100);
+  document.getElementById('riesgoDolarLine').style.display = 'block';
+  document.getElementById('riesgoDolarLine').textContent =
+    `Riesgo por operación: $${riesgoUSD.toFixed(2)} (${riesgoPct}% de $${tamanoCuenta.toFixed(2)})`;
+
+  const tbody = document.getElementById('tablaPosicionBody');
+  tbody.innerHTML = '';
+
+  for (let stopPts = 1; stopPts <= 50; stopPts++){
+    const contratosExactos = riesgoUSD / (stopPts * puntoUSD);
+    const contratosEnteros = Math.floor(contratosExactos);
+    const riesgoReal = contratosEnteros * stopPts * puntoUSD;
+
+    const row = document.createElement('tr');
+    row.innerHTML = `
+      <td data-label="Stop (pts)">${stopPts}</td>
+      <td data-label="Contratos" class="ratio">${contratosEnteros > 0 ? contratosEnteros : '—'}</td>
+      <td data-label="Riesgo real" class="riesgo">${contratosEnteros > 0 ? '$' + riesgoReal.toFixed(2) : 'no alcanza ni 1 contrato'}</td>
+    `;
+    tbody.appendChild(row);
+  }
+  document.getElementById('emptyMsg3').style.display = 'none';
+}
+</script>
+</body>
+</html>
